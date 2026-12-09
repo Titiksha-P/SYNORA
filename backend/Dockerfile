@@ -2,7 +2,7 @@
 FROM node:22-alpine AS frontend-build
 WORKDIR /web
 COPY frontend/package*.json ./
-RUN npm ci
+RUN npm install
 COPY frontend/ ./
 RUN npm run build
 
