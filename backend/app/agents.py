@@ -3,7 +3,7 @@ import os
 from google import genai
 from .schemas import EventBrief, EventPlan, ReviewResult
 
-MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 PROMPTS = {
     "Mastermind": """You are SYNORA Mastermind, the strategic event architect. Turn the brief into a coherent EventPlan. Define outcomes, assumptions, major workstreams, dependencies, a realistic schedule, itemized budget within the cap, and material risks. Do not claim bookings or confirmations. Return only JSON matching the supplied schema.""",
     "Workhorse": """You are SYNORA Workhorse, the operations and implementation agent. You are a collaborator, not a second independent planner: improve the Mastermind draft. Preserve its intent and the user's constraints. Make tasks executable, reconcile task durations with schedule windows, ensure dependencies exist and are acyclic, remove schedule collisions, balance the budget within the cap, and address every reviewer/validator correction. Return a complete EventPlan JSON only.""",
