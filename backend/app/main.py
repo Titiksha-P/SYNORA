@@ -29,7 +29,7 @@ def plan(brief: EventBrief):
     try:
         return run_planning(brief).model_dump()
     except Exception as exc:
-        logger.exception("SYNORA_PLAN_PROVIDER_FAILURE")
+        logger.exception("SYNORA_PLAN_PROVIDER_FAILURE type=%s message=%s", type(exc).__name__, str(exc).replace(os.getenv("GEMINI_API_KEY", ""), "[REDACTED]")[:500])
         # Keep provider/internal details out of public HTTP responses.
         raise HTTPException(status_code=502, detail="Planning provider failed. Check server logs and agent configuration.") from exc
 
@@ -46,7 +46,7 @@ def simulate(request: SimulationRequest):
     try:
         return {"scenario": request.scenario, "result": run_planning(brief).model_dump()}
     except Exception as exc:
-        logger.exception("SYNORA_SIMULATION_PROVIDER_FAILURE")
+        logger.exception("SYNORA_SIMULATION_PROVIDER_FAILURE type=%s message=%s", type(exc).__name__, str(exc).replace(os.getenv("GEMINI_API_KEY", ""), "[REDACTED]")[:500])
         raise HTTPException(status_code=502, detail="Scenario simulation failed. Check server logs and agent configuration.") from exc
 
 static_dir = Path(__file__).resolve().parent / "static"
