@@ -23,4 +23,4 @@ jobs:
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --region "${{ vars.GCP_REGION }}" \
             --allow-unauthenticated \
-            --set-env-vars "GEMINI_MODEL=gemini-2.5-flash"
+            --set-env-vars "GEMINI_MODEL=gemini-2.5-flash" \\\n            --set-secrets "GEMINI_API_KEY=synora-gemini-api-key:latest"
