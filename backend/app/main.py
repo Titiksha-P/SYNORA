@@ -1,4 +1,5 @@
 import os
+import logging
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -6,6 +7,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from .schemas import EventBrief
 from .orchestrator import run_planning
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="SYNORA API", description="Collaborative multi-agent event planning and assurance", version="0.2.0")
 origins = [item.strip() for item in os.getenv("FRONTEND_ORIGINS", "").split(",") if item.strip()]
@@ -26,6 +29,7 @@ def plan(brief: EventBrief):
     try:
         return run_planning(brief).model_dump()
     except Exception as exc:
+        logger.exception("SYNORA_PLAN_PROVIDER_FAILURE")
         # Keep provider/internal details out of public HTTP responses.
         raise HTTPException(status_code=502, detail="Planning provider failed. Check server logs and agent configuration.") from exc
 
@@ -42,6 +46,7 @@ def simulate(request: SimulationRequest):
     try:
         return {"scenario": request.scenario, "result": run_planning(brief).model_dump()}
     except Exception as exc:
+        logger.exception("SYNORA_SIMULATION_PROVIDER_FAILURE")
         raise HTTPException(status_code=502, detail="Scenario simulation failed. Check server logs and agent configuration.") from exc
 
 static_dir = Path(__file__).resolve().parent / "static"
