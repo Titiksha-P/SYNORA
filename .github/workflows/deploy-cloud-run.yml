@@ -16,10 +16,11 @@ jobs:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
       - uses: google-github-actions/setup-gcloud@v2
-      - uses: gcloud run deploy synora
-        with:
-          source: ./backend
-          region: ${{ vars.GCP_REGION }}
-          project_id: ${{ vars.GCP_PROJECT_ID }}
-          allow_unauthenticated: true
-          env_vars: GEMINI_MODEL=gemini-2.5-flash
+      - name: Deploy frontend and API as one Cloud Run service
+        run: |
+          gcloud run deploy synora \
+            --source . \
+            --project "${{ vars.GCP_PROJECT_ID }}" \
+            --region "${{ vars.GCP_REGION }}" \
+            --allow-unauthenticated \
+            --set-env-vars "GEMINI_MODEL=gemini-2.5-flash"
