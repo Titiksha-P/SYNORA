@@ -1,24 +1,49 @@
+import os
+from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 from .schemas import EventBrief
 from .orchestrator import run_planning
 
-app=FastAPI(title="SYNORA API",description="Multi-agent event planning and assurance",version="0.1.0")
-app.add_middleware(CORSMiddleware,allow_origins=["*"],allow_credentials=False,allow_methods=["*"],allow_headers=["*"])
+app = FastAPI(title="SYNORA API", description="Collaborative multi-agent event planning and assurance", version="0.2.0")
+origins = [item.strip() for item in os.getenv("FRONTEND_ORIGINS", "").split(",") if item.strip()]
+if origins:
+    app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=False,
+                       allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+
 class SimulationRequest(BaseModel):
     brief: EventBrief
-    scenario: str
+    scenario: str = Field(min_length=3, max_length=500)
+
 @app.get("/health")
-def health(): return {"status":"ok","service":"SYNORA API"}
+def health():
+    return {"status": "ok", "service": "SYNORA API", "version": "0.2.0"}
+
 @app.post("/api/plan")
 def plan(brief: EventBrief):
-    try: return run_planning(brief).model_dump()
-    except Exception as exc: raise HTTPException(status_code=500,detail=f"Planning failed: {exc}") from exc
+    try:
+        return run_planning(brief).model_dump()
+    except Exception as exc:
+        # Keep provider/internal details out of public HTTP responses.
+        raise HTTPException(status_code=502, detail="Planning provider failed. Check server logs and agent configuration.") from exc
+
 @app.post("/api/simulate")
 def simulate(request: SimulationRequest):
-    brief=request.brief.model_copy(deep=True); scenario=request.scenario.lower()
-    if "budget" in scenario and ("reduce" in scenario or "cut" in scenario): brief.budget*=.8
-    elif "guest" in scenario and ("increase" in scenario or "more" in scenario): brief.guest_count=int(brief.guest_count*1.2)+1
-    else: brief.constraints.append("What-if scenario: "+request.scenario)
-    return {"scenario":request.scenario,"result":run_planning(brief).model_dump()}
+    brief = request.brief.model_copy(deep=True)
+    scenario = request.scenario.lower()
+    if "budget" in scenario and ("reduce" in scenario or "cut" in scenario):
+        brief.budget *= 0.8
+    elif "guest" in scenario and ("increase" in scenario or "more" in scenario):
+        brief.guest_count = min(100000, int(brief.guest_count * 1.2) + 1)
+    else:
+        brief.constraints.append("What-if scenario: " + request.scenario)
+    try:
+        return {"scenario": request.scenario, "result": run_planning(brief).model_dump()}
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Scenario simulation failed. Check server logs and agent configuration.") from exc
+
+static_dir = Path(__file__).resolve().parent / "static"
+if static_dir.exists() and (static_dir / "index.html").exists():
+    app.mount("/", StaticFiles(directory=static_dir, html=True), name="frontend")

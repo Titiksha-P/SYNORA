@@ -1,6 +1,6 @@
 import {useState} from "react";
 import {Activity,ArrowRight,CalendarDays,CheckCircle2,CircleAlert,Download,Network,Play,RefreshCw,ShieldCheck,Sparkles,Wallet} from "lucide-react";
-const API=import.meta.env.VITE_API_URL||"http://localhost:8000";
+const API=import.meta.env.VITE_API_URL||"";
 type Result={plan:{event_summary:string;tasks:{id:string;title:string;owner:string;start:string;end:string;priority:string}[];budget_items:{category:string;amount:number}[];risks:{id:string;title:string;severity:string;mitigation:string}[]};total_budget:number;remaining_budget:number;budget_utilization:number;validation_passed:boolean;issues:{code:string;message:string}[];audit:{agent:string;summary:string}[];mode:string;recovery_cycles:number};
 const money=(n:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n);
 export default function App(){const[name,setName]=useState("Future Forward Summit"),[type,setType]=useState("Technology conference"),[date,setDate]=useState("2026-12-20"),[guests,setGuests]=useState(180),[budget,setBudget]=useState(500000),[location,setLocation]=useState("New Delhi, India"),[priorities,setPriorities]=useState("Guest experience, reliable AV, networking"),[result,setResult]=useState<Result|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[scenario,setScenario]=useState("Guest count increases by 20%"),[sim,setSim]=useState<Result|null>(null);
