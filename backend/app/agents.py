@@ -1,5 +1,6 @@
 import json
 import os
+import time
 from google import genai
 from .schemas import EventBrief, EventPlan, ReviewResult
 
@@ -17,18 +18,30 @@ def _client():
     return genai.Client(api_key=key)
 
 def _generate(client, role: str, payload: dict) -> dict:
-    response = client.models.generate_content(
-        model=MODEL,
-        contents=PROMPTS[role] + "\n\nCollaborative context (JSON):\n" + json.dumps(payload, ensure_ascii=False, default=str),
-        config={"response_mime_type": "application/json"},
-    )
-    if not response.text:
+    output_schema = ReviewResult if role == "Devil's Advocate" else EventPlan
+    prompt = PROMPTS[role] + "\n\nReturn one JSON object only. Do not wrap the result in an additional key such as event_plan, plan, review, or result.\n"
+    prompt += "\nCollaborative context (JSON):\n" + json.dumps(payload, ensure_ascii=False, default=str)
+    response = None
+    for attempt in range(3):
+        try:
+            response = client.models.generate_content(
+                model=MODEL,
+                contents=prompt,
+                config={"response_mime_type": "application/json", "response_schema": output_schema},
+            )
+            break
+        except Exception as exc:
+            message = str(exc).upper()
+            transient = any(token in message for token in ("503", "429", "500", "502", "504", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "INTERNAL"))
+            if not transient or attempt == 2:
+                raise
+            time.sleep(1.5 * (attempt + 1))
+    if response is None or not response.text:
         raise ValueError(f"{role} returned an empty response")
     value = json.loads(response.text)
     if not isinstance(value, dict):
         raise ValueError(f"{role} must return a JSON object")
     return value
-
 def mastermind(client, brief: EventBrief) -> EventPlan:
     return EventPlan.model_validate(_generate(client, "Mastermind", {"brief": brief.model_dump()}))
 
