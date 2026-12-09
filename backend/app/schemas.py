@@ -1,7 +1,10 @@
 from typing import Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
-class EventBrief(BaseModel):
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+class EventBrief(StrictModel):
     event_name: str = Field(min_length=2, max_length=120)
     event_type: str = "Corporate event"
     event_date: str
@@ -12,7 +15,7 @@ class EventBrief(BaseModel):
     priorities: list[str] = Field(default_factory=list)
     constraints: list[str] = Field(default_factory=list)
 
-class Task(BaseModel):
+class Task(StrictModel):
     id: str
     title: str
     description: str = ""
@@ -24,13 +27,13 @@ class Task(BaseModel):
     priority: Literal["low", "medium", "high", "critical"] = "medium"
     status: Literal["todo", "in_progress", "done"] = "todo"
 
-class BudgetItem(BaseModel):
+class BudgetItem(StrictModel):
     category: str
     item: str
     amount: float = Field(ge=0)
     notes: str = ""
 
-class Risk(BaseModel):
+class Risk(StrictModel):
     id: str
     title: str
     severity: Literal["low", "medium", "high", "critical"]
@@ -38,14 +41,14 @@ class Risk(BaseModel):
     impact: str
     mitigation: str
 
-class ScheduleBlock(BaseModel):
+class ScheduleBlock(StrictModel):
     id: str
     title: str
     start: str
     end: str
     owner: str = "Unassigned"
 
-class EventPlan(BaseModel):
+class EventPlan(StrictModel):
     event_summary: str
     assumptions: list[str] = Field(default_factory=list)
     objectives: list[str] = Field(default_factory=list)
@@ -55,19 +58,24 @@ class EventPlan(BaseModel):
     risks: list[Risk] = Field(default_factory=list)
     contingency_notes: list[str] = Field(default_factory=list)
 
-class ValidationIssue(BaseModel):
+class ReviewResult(StrictModel):
+    verdict: Literal["approve", "revise"]
+    findings: list[str] = Field(default_factory=list)
+    correction_requests: list[str] = Field(default_factory=list)
+
+class ValidationIssue(StrictModel):
     code: str
     severity: Literal["info", "warning", "error"]
     message: str
     related_ids: list[str] = Field(default_factory=list)
 
-class AgentAudit(BaseModel):
+class AgentAudit(StrictModel):
     agent: str
     action: str
     summary: str
     timestamp: str
 
-class PlanResponse(BaseModel):
+class PlanResponse(StrictModel):
     plan: EventPlan
     total_budget: float
     remaining_budget: float
